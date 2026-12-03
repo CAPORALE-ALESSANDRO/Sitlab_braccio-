@@ -14,8 +14,8 @@ HTTP/JSON, senza bisogno del repository completo della piattaforma.
 
 - [REFERENCE.md](REFERENCE.md) — riferimento rapido di endpoint e helper `armai_http.py` con micro-esempi.
 - [COORDINATE.md](COORDINATE.md) — sistema di riferimento, assi, giunti, `pitch`/`roll` e quote del tavolo.
-- [docs/manuale.md](../docs/manuale.md) — manuale utente (sicurezza, accensione in due tempi, WebApp, pose, sequenze, zone vietate).
-- [docs/api.md](../docs/api.md) — specifica completa delle API REST (`/api/v1`) e WebSocket (`/api/v1/ws`).
+- [docs/manuale.md](docs/manuale.md) — manuale utente (sicurezza, accensione in due tempi, WebApp, pose, sequenze, zone vietate).
+- [docs/api.md](docs/api.md) — specifica completa delle API REST (`/api/v1`) e WebSocket (`/api/v1/ws`).
 
 Lo schema OpenAPI aggiornato è sempre esposto dal server su `GET /api/v1/openapi.json`.
 
@@ -42,6 +42,7 @@ l'integrazione diretta tramite `urllib` senza helper intermedi.
 | `14_pick_and_place.py` | Sequenza completa di pick-and-place | sì |
 | `15_raw_http.py` | Chiamate dirette alle API con `urllib` (e sintassi `curl`) | sì |
 | `16_websocket_state.py` | Monitoraggio dello stato in tempo reale tramite WebSocket | no |
+| `17_sim_move_cube.py` | Solo simulatore: sposta o impila un oggetto (cubo, barretta) prendendolo dall'alto | sì |
 
 Gli esempi che prevedono movimentazione richiedono che il braccio sia acceso (`python 05_power.py on`).
 
@@ -113,7 +114,7 @@ reale) nella vista 3D della WebApp mentre gli script vengono eseguiti.
 - **Supervisione fisica.** Durante il funzionamento deve essere presente un operatore accanto al
   braccio, con accesso immediato all'interruttore di alimentazione e contatto visivo diretto.
   L'accensione (`05_power.py on`) richiede la conferma visiva che il braccio sia appoggiato nella
-  posa di riposo (vedi [docs/manuale.md](../docs/manuale.md)).
+  posa di riposo (vedi [docs/manuale.md](docs/manuale.md)).
 - **Arresto rapido (`STOP`).** `POST /stop` è invocabile da qualsiasi client senza token; è buona
   prassi mantenere pronto un terminale con `python -c "import armai_http as a; a.post('/stop')"`.
   L'interruzione con `Ctrl+C` all'interno di un blocco `with control(...)` invia automaticamente il
