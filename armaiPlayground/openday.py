@@ -300,4 +300,3 @@ if __name__ == "__main__":
 
     except ArmError as e:
         print("Errore:", e)
-                                                                       
