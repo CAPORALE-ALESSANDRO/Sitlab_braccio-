@@ -7,10 +7,10 @@ import time
 
 AREA_MINIMA = 1500
 
-# Collegamento al simulatore ArmAI (disattivato)
-# import os
-# os.environ["ARMAI_URL"] = "http://192.168.103.62:8003"
-# from armai_http import *
+#Collegamento al simulatore ArmAI (disattivato)
+import os
+os.environ["ARMAI_URL"] = "http://192.168.103.62:8003"
+from armai_http import *
 
 def elabora_frame(frame):
     """Disegna la forma rossa e restituisce anche la maschera."""
@@ -136,69 +136,44 @@ def elabora_frame(frame):
 # FUNZIONE CHE GESTISCE I MOVIMENTI DEL BRACCIO
 # ============================================================
 
-def ciclo_braccio(stop_event):
+def ciclo_braccio(stop_event, token):
 
-    # All'avvio il braccio dovrebbe tornare alla posizione iniziale HOME.
-    # Per ora il comando reale è commentato e viene solamente stampato.
-    print("\nGO HOME")
-
-    # Comando da riattivare quando si utilizzerà il simulatore:
-    # run_action("go_home", token=token)
-    # wait_until_idle() attende che il braccio abbia terminato il movimento.
-
-    print("Posizione iniziale raggiunta.")
-    print("\nINIZIO MOVIMENTO BRACCIO")
-
-    # Creiamo una lista contenente i movimenti che il braccio deve eseguire.
-    # Ogni movimento contiene:
-    # - un nome, che verrà mostrato nel terminale;
-    # - un dizionario con le coordinate dello spostamento.
     movimenti = [
-        ("MOVE BASE - DESTRA", {"dy_mm": -10}),
-        ("MOVE BASE - SINISTRA", {"dy_mm": 10}),
-        ("MOVE UP", {"dz_mm": 10}),
-        ("MOVE DOWN", {"dz_mm": -10})
+        ("DESTRA", {"dy_mm": -2, "speed_pct": 20}),
+        ("SINISTRA", {"dy_mm": 2, "speed_pct": 20}),
+        ("SU", {"dz_mm": 2, "speed_pct": 20}),
+        ("GIU", {"dz_mm": -2, "speed_pct": 20})
     ]
 
-    # Il ciclo continua finché non viene attivato il segnale STOP.
-    while not stop_event.is_set():
+    print("INIZIO MOVIMENTI")
 
-        # Scorriamo tutti i movimenti presenti nella lista.
-        # nome contiene la descrizione del movimento.
-        # movimento contiene i parametri dello spostamento.
-        for nome, movimento in movimenti:
+    try:
+        while not stop_event.is_set():
 
-            # Prima di eseguire ogni movimento controlliamo se è stato
-            # richiesto lo STOP.
-            # Se il segnale è attivo, interrompiamo il ciclo FOR.
-            if stop_event.is_set():
-                break
+            for nome, movimento in movimenti:
 
-            # Mostriamo nel terminale il nome del movimento in esecuzione.
-            print(nome)
+                if stop_event.is_set():
+                    break
 
-            # COMANDO REALE DA RIATTIVARE A SCUOLA:
-            # run_action invia al braccio il movimento richiesto.
-            # **movimento inserisce nel dizionario i parametri dello spostamento.
-            # speed_pct indica la velocità percentuale impostata.
-            # token serve per autorizzare il controllo del braccio.
-            #
-            # run_action("move_relative",
-            #            {**movimento, "speed_pct": 20},
-            #            token=token)
-            #
-            # wait_until_idle() aspetta che il movimento sia terminato.
+                print("MOVIMENTO:", nome)
 
-            # A casa simuliamo la durata del movimento aspettando un secondo.
-            # Questo non muove fisicamente il braccio.
-            time.sleep(1)
+                risultato = run_action(
+                    "move_relative",
+                    movimento,
+                    token=token
+                )
 
+                print("Risultato:", risultato)
 
-# ============================================================
-# FUNZIONE PRINCIPALE DEL PROGRAMMA
-# ============================================================
+                wait_until_idle()
 
-def main():
+    except ArmError as e:
+        print("ERRORE:", e)
+        stop_event.set()
+
+    print("CICLO TERMINATO")
+
+def main(token): #token #da aggiungere quando si utilizzerà il simulatore
 
     # Apriamo la prima webcam disponibile sul computer.
     camera = cv2.VideoCapture(0)
@@ -228,7 +203,7 @@ def main():
     # continua a controllare le immagini.
     braccio = threading.Thread(
         target=ciclo_braccio,
-        args=(stop_event,)
+        args=(stop_event, token) #,token #da aggiungere quando si utilizzerà il simulatore
     )
 
     # Avviamo il thread del braccio.
@@ -297,37 +272,17 @@ def main():
     # Il blocco FINALLY viene eseguito quando si esce dal TRY,
     # anche se si verifica un errore o viene utilizzato BREAK.
     finally:
-
-        # Attiviamo il segnale STOP.
-        # Il thread del braccio potrà così accorgersi che deve fermarsi.
         stop_event.set()
 
-        # Mostriamo i messaggi di arresto nel terminale.
-        print("\nSTOP")
-        print("Arresto dei movimenti...")
+    print("\nSTOP")
+    print("Arresto dei movimenti...")
 
-        # Aspettiamo che il thread del braccio termini completamente.
-        # In questo modo non proseguiamo con la chiusura mentre
-        # il thread sta ancora eseguendo il suo ciclo.
-        braccio.join()
+    braccio.join()
 
-        # Dopo l'arresto richiediamo il ritorno alla posizione HOME.
-        # Per ora viene solamente stampato il messaggio.
-        print("GO HOME")
+    print("PROGRAMMA TERMINATO.")
 
-        # Comandi reali da riattivare quando si utilizzerà il simulatore:
-        # run_action("go_home", token=token)
-        # wait_until_idle()
-
-        # Stampiamo i messaggi di conclusione.
-        print("Ritorno alla posizione HOME completato.")
-        print("PROGRAMMA TERMINATO.")
-
-        # Liberiamo la webcam, così potrà essere utilizzata nuovamente.
-        camera.release()
-
-        # Chiudiamo tutte le finestre aperte da OpenCV.
-        cv2.destroyAllWindows()
+    camera.release()
+    cv2.destroyAllWindows()
 
 
 # ============================================================
@@ -337,6 +292,12 @@ def main():
 # Controlliamo che il file sia stato avviato direttamente
 # e non importato come modulo da un altro programma.
 if __name__ == "__main__":
+    try:
+        with control("test") as token:
+            print("POSIZIONE ATTUALE:")
+            print(get_state())
+            main(token)
 
-    # Se la condizione è vera, avviamo la funzione principale.
-    main()
+    except ArmError as e:
+        print("Errore:", e)
+                                                                       
